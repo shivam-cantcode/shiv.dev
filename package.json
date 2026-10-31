@@ -1,0 +1,19 @@
+{
+  "name": "shivam-yadav-portfolio",
+  "version": "1.0.0",
+  "description": "Shivam Yadav risograph poster portfolio with Barba.js and Lenis",
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "start": "python3 -m http.server 8000",
+    "serve": "npx serve -l 8000",
+    "test": "node --check shiv.dev/app.js && node --check shiv.dev/portfolio-data.js"
+  },
+  "keywords": [
+    "portfolio",
+    "barbajs",
+    "lenis",
+    "creative-dev"
+  ],
+  "author": "Shivam Yadav",
+  "license": "MIT"
+}
