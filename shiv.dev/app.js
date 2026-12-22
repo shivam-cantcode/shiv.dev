@@ -50,6 +50,7 @@ function initProofs(scope) {
       const show = f === 'all' || mine.indexOf(f) !== -1;
       if (show) {
         visible++;
+        p.classList.remove('folded');
         if (p.hidden) {
           p.hidden = false;
           requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('folded')));
@@ -274,7 +275,19 @@ function renderPortfolio(scope) {
           imageFrame.hidden = true;
           console.error('Unable to load project image for "' + project.name + '": ' + imageSrc);
         }, { once: true });
-        imageFrame.appendChild(image);
+        const art = project.name === 'Higanbana';
+        if (art || project.name === 'French Flash Cards') {
+          const preview = make('button','inspect-shot');
+          preview.type = 'button';
+          const caption = art ? 'play artwork' : 'try a card';
+          preview.setAttribute('aria-label', caption + ' — ' + project.name);
+          preview.append(image,make('span','inspect-tag',caption));
+          if (art) preview.dataset.openArt = '';
+          else preview.onclick = () => inspectProject(project, image);
+          imageFrame.appendChild(preview);
+        } else {
+          imageFrame.appendChild(image);
+        }
       }
       if (card.classList.contains('wide')) {
         card.append(title);
@@ -305,7 +318,7 @@ function renderPortfolio(scope) {
         (card.querySelector('.proof-body') || card).appendChild(stars);
       }
       const links = make('div', 'project-links');
-      [['live demo', project.live], ['github', project.github]].forEach(([label, value]) => {
+      [['live demo', project.name === 'Higanbana' ? '' : project.live], ['github', project.github]].forEach(([label, value]) => {
         const href = safeHref(value);
         if (!href) return;
         const link = make('a', '', label + ' ↗');
@@ -350,6 +363,7 @@ function pageInit(scope) {
   renderPortfolio(scope);
   initReveals(scope);   // scope = the barba container (or document.body on first load)
   initProofs(scope);
+  window.dispatchEvent(new Event('sheet-ready'));
   resetCat();           // sticker re-glues at its printed spot on every sheet swap
 }
 
@@ -370,6 +384,7 @@ function resetCat() {
   if (CAT) {
     CAT.style.transform = '';
     CAT.classList.remove('is-drag');
+    CAT.classList.remove('perched');
     catOffsetX = 0;
     catOffsetY = 0;
   }
@@ -497,6 +512,28 @@ function initCat() {
     CAT.classList.remove('is-picked');
     if (moved >= 8) {
       suppressClick = true;
+      const lily = document.querySelector('.lily-door');
+      if (lily && e.type === 'pointerup') {
+        const a = CAT.getBoundingClientRect(), b = lily.getBoundingClientRect();
+        if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>12 &&
+            Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>12) {
+          CAT.classList.remove('is-drag');
+          lily.click();
+          return;
+        }
+      }
+      if (e.type === 'pointerup') {
+        const a = CAT.getBoundingClientRect();
+        const blocked = [...document.querySelectorAll('.proof,.bins,.card-link,.stamp,.lily-door,.site-head,.cta,.foot a')].some(el=>{
+          const b=el.getBoundingClientRect();
+          return b.width && a.right>b.left && b.right>a.left && a.bottom+24>b.top && b.bottom>a.top;
+        });
+        if (blocked) {
+          resetCat();
+          announceCat('Back in my spot.');
+          return;
+        }
+      }
       CAT.classList.add('is-dropped');
       window.setTimeout(() => CAT.classList.remove('is-dropped'), 420);
       const bounds = CAT.getBoundingClientRect();
@@ -595,9 +632,10 @@ function initClock() {
 let lenis = null;
 function startLenis() {
   if (lenis) { lenis.destroy(); lenis = null; }
-  if (REDUCED.matches) return;
+  if (REDUCED.matches || !window.Lenis) return;
   lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1 });
-  const raf = (t) => { lenis && lenis.raf(t); lenis && requestAnimationFrame(raf); };
+  const instance = lenis;
+  const raf = (t) => { if (lenis !== instance) return; instance.raf(t); requestAnimationFrame(raf); };
   requestAnimationFrame(raf);
 }
 function scrollToTop(immediate = true) { window.scrollTo({ top: 0, behavior: 'auto' }); }
@@ -652,3 +690,56 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 });
 function titleSwap(file) { if (TITLES[file]) document.title = TITLES[file]; }
+
+// Reuse the actual project screenshot. A movable zoom reveals the original pixels.
+function inspectProject(project,image) {
+  const modal=document.createElement('dialog');
+  modal.className='proof-view';
+  modal.setAttribute('data-lenis-prevent','');
+  modal.setAttribute('aria-labelledby','inspect-title');
+  modal.innerHTML=`<header><h2 id="inspect-title"></h2><button class="dismiss">close ×</button></header>
+    <button class="magnify" aria-pressed="false"></button>
+    <div class="demo-tools"></div><p class="insight"></p>`;
+  const find=s=>modal.querySelector(s);
+  find('h2').textContent=project.name;
+  find('.insight').textContent=project.description;
+  const zoom=find('.magnify'),photo=image.cloneNode();
+  photo.loading='eager';
+  zoom.append(photo);
+  zoom.setAttribute('aria-label','Zoom screenshot');
+  const tools=find('.demo-tools');
+  const action=(text,fn)=>{
+    const b=document.createElement('button');
+    b.textContent=text;b.onclick=fn;tools.append(b);return b;
+  };
+  const toggle=()=>{
+    const on=zoom.getAttribute('aria-pressed')!=='true';
+    zoom.setAttribute('aria-pressed',String(on));
+    control.textContent=on?'reset zoom':'zoom in';
+    if(!on)photo.style.transformOrigin='center';
+  };
+  const control=action('zoom in',toggle);
+  zoom.onclick=e=>{
+    if(e.detail) move(e);
+    toggle();
+  };
+  function move(e){
+    const r=zoom.getBoundingClientRect();
+    photo.style.transformOrigin=((e.clientX-r.left)/r.width*100)+'% '+((e.clientY-r.top)/r.height*100)+'%';
+  }
+  zoom.onpointermove=e=>{if(zoom.matches('[aria-pressed=true]'))move(e);};
+  if(project.name==='French Flash Cards'){
+    const pairs=[['la fleur','the flower'],['le chat','the cat'],['la lune','the moon']];
+    let i=0,back=0;
+    const term=document.createElement('strong');
+    term.setAttribute('aria-live','polite');
+    const render=()=>term.textContent=pairs[i][back];
+    tools.prepend(term);render();
+    action('flip',()=>{back=1-back;render();});
+    action('next word',()=>{i=(i+1)%pairs.length;back=0;render();});
+  }
+  find('.dismiss').onclick=()=>modal.close();
+  modal.onclose=()=>{modal.remove();lenis?.start();};
+  document.body.append(modal);
+  lenis?.stop();modal.showModal();
+}

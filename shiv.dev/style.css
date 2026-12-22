@@ -553,3 +553,90 @@ html.shot [data-reveal] { opacity: 1 !important; transform: none !important; tra
   .paw { display: none; }
   .overlay i, main .sheet { animation-duration: 1ms !important; animation-delay: 0ms !important; }
 }
+
+/* The lily is a real button so the secret also works without dragging. */
+a.stamp{pointer-events:auto;text-decoration:none}
+a.stamp:hover,a.stamp:focus-visible{background:var(--red);color:var(--sheet);mix-blend-mode:normal}
+.lily-door{position:absolute;z-index:7;left:6%;bottom:2%;width:clamp(64px,7vw,100px);border:0;background:none;padding:0;transform:rotate(-12deg);transition:transform .3s;cursor:pointer}
+.lily-door canvas{width:100%;display:block}
+.lily-door:hover,.lily-door:focus-visible,body:has(.is-picked) .lily-door{transform:rotate(0) scale(1.16)}
+body:has(.lily-door) .cat-sticker::after{content:"she knows a secret.";font-size:11px}
+body:has(.lily-door) .cat-sticker.is-picked::after{content:"take me to the lily."}
+.cat-sticker.perched{transition:transform .36s var(--ease)}
+body:has([data-proofs]) .cat-sticker{width:72px;top:78px;right:6%;filter:drop-shadow(2px 2px var(--ink))}
+body:has([data-proofs]) .cat-sticker::after{display:none}
+@media(max-width:650px),(max-height:730px){.lily-door{width:60px;bottom:12px} .hero-stage{padding-bottom:110px}}
+html:has(#misprints[open]){overflow:hidden}
+#misprints{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;overflow:hidden;background:#03050e;color:#fffaf2;font:500 14px var(--mono);overscroll-behavior:contain;touch-action:pan-y}
+#misprints::backdrop{background:transparent}
+#misprints canvas,.art-shade{position:absolute;inset:0;width:100%;height:100%}
+.art-shade{pointer-events:none;background:linear-gradient(#03040e99,transparent 19%,transparent 65%,#02030bee)}
+#misprints button{color:inherit;font:inherit;background:none;border:0;padding:12px;cursor:pointer}
+#misprints button:focus-visible{outline:2px solid white}
+#misprints button:hover{text-decoration:underline;text-underline-offset:5px}
+.art-header,.art-footer{position:absolute;display:flex;align-items:center;left:4%;right:4%;gap:12px}
+.art-header{top:max(16px,env(safe-area-inset-top));justify-content:space-between}
+.art-footer{bottom:max(26px,env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:wrap}
+.art-footer h2{font:400 clamp(32px,4.5vw,76px)/1 var(--disp);letter-spacing:-.045em;margin:0 0 10px}
+.art-footer p{margin:0;font-size:12px;color:#eee3d6}
+.art-select{display:flex;align-items:center;border-bottom:1px solid #ffffff55}
+#misprints [aria-pressed=true]{color:#ff998a;box-shadow:0 2px #ff7767}
+#misprints .leave{padding-left:0}
+@media(max-width:700px){.art-header,.art-footer{font-size:12px;gap:6px}.art-footer{gap:20px}.art-select{width:100%;justify-content:space-between}#misprints button{padding:12px 7px}.art-footer p{font-size:11px}.art-header .return-label{display:none}body:has([data-proofs]) .cat-sticker{width:52px;top:90px}}
+@media(prefers-reduced-motion:reduce){.lily-door,.cat-sticker.perched{transition:none}}
+
+body:has([data-proofs]) .cat-sticker:not(.is-drag){pointer-events:auto}
+
+/* Header and contact actions */
+.head-tools{display:flex;align-items:center;gap:18px}
+.cv-link{font:400 13px var(--disp);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.cv-link{border:2px solid var(--ink);box-shadow:3px 3px var(--ink);color:var(--cream);background:var(--red-deep);text-decoration:none;padding:7px 10px;white-space:nowrap}
+.cv-link:hover{background:var(--ink)}
+body:has([data-proofs]) .cat-sticker{top:86px;right:7%;width:62px}
+body:has([data-proofs]) .run-block:first-child .run-head{padding-right:66px}
+.inspect-shot,.magnify{position:relative;border:none;padding:0;background:var(--paper);display:block;overflow:hidden;cursor:zoom-in;width:100%;height:100%}
+.inspect-shot:focus-visible{outline-offset:-4px}
+.inspect-shot img,.magnify img{transition:transform .35s var(--ease)}
+.inspect-shot:hover img,.inspect-shot:focus-visible img{transform:scale(1.055)}
+.inspect-tag,.proof-view button:not(.magnify){font:500 13px var(--mono);background:var(--sheet);border:2px solid var(--ink);color:var(--ink);padding:7px 10px;box-shadow:3px 3px var(--ink);cursor:pointer}
+.inspect-tag{position:absolute;bottom:12px;right:12px}
+.inspect-shot:hover .inspect-tag,.proof-view button:not(.magnify):hover{color:var(--cream);background:var(--red-deep)}
+html:has(.proof-view[open]){overflow:hidden}
+.proof-view{width:min(940px,94vw);max-height:90dvh;border:3px solid var(--ink);box-shadow:6px 6px var(--red);color:var(--ink);background:var(--sheet);padding:clamp(12px,2vw,24px);overscroll-behavior:contain}
+.proof-view::backdrop{background:#100c09b8}
+.proof-view header,.demo-tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.proof-view h2{font:400 clamp(18px,3vw,32px) var(--disp);margin:0}
+.proof-view .dismiss{white-space:nowrap}
+.magnify{height:auto;margin:18px 0;border:2px solid var(--ink)}
+.magnify img{width:100%;height:auto}
+.magnify[aria-pressed=true]{cursor:zoom-out}
+.magnify[aria-pressed=true] img{transform:scale(2.2)}
+.demo-tools{flex-wrap:wrap;justify-content:flex-start}
+.demo-tools strong{margin-right:auto;font:400 20px var(--disp)}
+.insight{margin:16px 0 0;max-width:76ch}
+@media(max-width:850px){.head-tools .clock{display:none}}
+@media(max-width:640px){
+ .site-head{flex-wrap:wrap;gap:6px}
+ .site-head nav{order:3;width:100%;justify-content:space-between}
+ .site-head nav a{font-size:13px;padding:7px 3px}
+ .cv-link{font-size:12px}
+ body:has([data-proofs]) .cat-sticker{width:50px;top:114px;right:9%}
+ .hero-stage{min-height:calc(100svh - 168px)}
+ .cat-sticker{top:calc(100svh - 168px)}
+ .demo-tools strong{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.inspect-shot img,.magnify img{transition:none}}
+
+.lily-note {
+  text-wrap:balance;
+  position:absolute;
+  top:max(72px,calc(env(safe-area-inset-top) + 52px));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(90%, 32em);
+  text-align:center;
+  font:italic clamp(16px,2vw,22px)/1.45 Georgia,serif;
+  color:#fff4df;
+  text-shadow:0 1px 5px #03050e,0 0 12px #03050e;
+  pointer-events:none;
+}
