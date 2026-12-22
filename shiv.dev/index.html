@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <div class="overlay" data-transition aria-hidden="true"><i></i><i></i><i></i></div>
@@ -21,10 +21,13 @@
       <a href="work.html" data-nav data-page="work">work</a>
       <a href="contact.html" data-nav data-page="contact">say hi</a>
     </nav>
-    <span class="clock" data-ist><!-- HH:MM:SS IST --></span>
+    <div class="head-tools">
+      <span class="clock" data-ist><!-- HH:MM:SS IST --></span>
+      <a href="Shivam-Yadav-Resume.pdf" data-barba-prevent class="cv-link" target="_blank" rel="noopener">résumé ↗</a>
+    </div>
   </header>
 
-  <button class="cat-sticker" type="button" aria-label="Pet the cat for a meow. Drag and drop her for an ink stamp; double-click for a flip.">
+  <button class="cat-sticker" type="button" aria-label="She knows a secret. Drag her to the red lily. Pet the cat for a meow. Drag and drop her for an ink stamp; double-click for a flip.">
     <div class="cat-inner">
       <svg viewBox="0 0 140 120" width="100%" fill="#17130c" role="presentation" focusable="false">
         <polygon points="34,44 46,8 62,44"/>
@@ -60,10 +63,13 @@
 
       <section class="sheet hero-sheet">
         <div class="hero-stage">
+          <button type="button" class="lily-door" aria-label="Open the hidden art gallery. Drag the cat here or press Enter." title="Bring the cat here">
+            <canvas width="260" height="300" aria-hidden="true"></canvas>
+          </button>
           <h1 class="poster-title">
             <span class="l1" data-profile-first data-reveal>shivam</span>
             <span class="l2" data-profile-last data-reveal>yadav</span>
-            <span class="stamp" aria-hidden="true">project archive</span>
+            <a class="stamp" data-nav href="work.html">project archive</a>
           </h1>
           <p class="hero-sub" data-reveal>
             <span data-profile-title>full stack developer</span><span class="dot" aria-hidden="true">●</span>
@@ -107,7 +113,8 @@
 
   <script src="https://unpkg.com/@barba/core@2.10.3/dist/barba.umd.js" defer></script>
   <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" defer></script>
-  <script src="portfolio-data.js?v=6" defer></script>
-  <script src="app.js?v=14" defer></script>
+  <script src="portfolio-data.js?v=8" defer></script>
+  <script src="app.js?v=16" defer></script>
+  <script src="misprints/gallery.js?v=2" defer></script>
 </body>
 </html>
