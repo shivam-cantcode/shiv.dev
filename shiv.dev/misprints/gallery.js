@@ -23,7 +23,7 @@
   const screen=$('canvas'), ctx=screen.getContext('2d',{alpha:false});
   const thumb=document.createElement('canvas'), tiny=thumb.getContext('2d',{willReadFrequently:true});
   const movie=document.createElement('video'), cover=new Image();
-  movie.playsInline=true;movie.muted=true;movie.loop=true;
+  movie.defaultMuted=true;movie.playsInline=true;movie.muted=true;movie.loop=true;
   const tau=2*Math.PI, sin=Math.sin, cos=Math.cos;
   const random=i=>Math.abs(sin(i*405.29+1.3)*7891)%1;
   let w,h,active=0,paused=false,elapsed=0,last=0,raf=0,timer=0,door,from=[],gesture;
@@ -114,7 +114,7 @@
     }
   }
   function size(){
-    const scale=Math.min(devicePixelRatio||1,1800/Math.max(innerWidth,innerHeight));
+    const scale=Math.min(devicePixelRatio||1,(innerWidth<700?1080:1800)/Math.max(innerWidth,innerHeight));
     screen.width=w=Math.round(innerWidth*scale);screen.height=h=Math.round(innerHeight*scale);
     thumb.width=Math.ceil(w/8);thumb.height=Math.ceil(h/13);
   }
@@ -139,18 +139,36 @@
   function paint(){
     if(active===1)return abyss(elapsed);
     if(active===2)return sakura(elapsed);
-    const src=movie.readyState>=2?movie:cover;
+    // A decoded first frame does not mean the browser allowed playback.
+    const moving=!movie.error && movie.readyState>=2 && movie.videoWidth &&
+      (!movie.paused || paused) && movie.currentTime>0;
+    const src=moving || (!cover.naturalWidth && movie.readyState>=2) ? movie : cover;
     const sw=src.videoWidth||src.naturalWidth,sh=src.videoHeight||src.naturalHeight;
     ctx.fillStyle='#040615';ctx.fillRect(0,0,w,h);
     if(!sw)return;
     // Keep the moon and main bloom in frame on portrait and ultrawide screens.
-    const s=Math.min(Math.max(w/sw,h/sh),w/(sw*.53),h/(sh*.82));
+    const drift=src===cover ? .018*(1-cos(elapsed*.36)) : 0;
+    const s=(1+drift)*Math.min(Math.max(w/sw,h/sh),w/(sw*.53),h/(sh*.82));
     const dx=(w-sw*s)*.425,dy=(h-sh*s)*.5;
     if(dx>0){
       ctx.drawImage(src,0,0,1,sh,0,dy,dx+1,sh*s);
       ctx.drawImage(src,sw-1,0,1,sh,dx+sw*s-1,dy,w,sh*s);
     }
     ctx.drawImage(src,dx,dy,sw*s,sh*s);
+    if(src===cover){
+      // Keep the field alive under media restrictions or during buffering.
+      ctx.save();
+      ctx.fillStyle='#ff2942';
+      for(let i=1;i<=32;i++){
+        const phase=i*2.4+elapsed;
+        const x=w*((random(i)+elapsed*.025+.04*sin(phase)+1)%1);
+        const y=dy+sh*s*((random(i+17)+elapsed*(.04+.04*random(i+8)))%1);
+        const r=w*(.002+.005*random(i+60));
+        ctx.globalAlpha=.55+.35*sin(phase);
+        ctx.beginPath();ctx.ellipse(x,y,r,r*(.32+.2*cos(phase)),phase,0,tau);ctx.fill();
+      }
+      ctx.restore();
+    }
     if(dy>0){
       const edge=ctx.createLinearGradient(0,0,0,h);
       const margin=dy/h;
@@ -181,14 +199,18 @@
   function tick(now){
     if(!dialog.open)return;
     if(!paused && (active || movie.readyState>=2 || cover.naturalWidth)){
-      elapsed+=Math.min(.1,(now-last)/1000);paint();
+      elapsed+=Math.max(0,Math.min(active ? .1 : 1,(now-last)/1000));paint();
     }
     last=now;raf=requestAnimationFrame(tick);
   }
-  function playback(){
+  function startMovie(){
+    // The reveal has its own clock. Only explicit pause or reduced motion stops it.
+    movie.play().catch(()=>{ /* paint() uses the animated cover instead. */ });
+  }
+  function playback(opening=false){
     $('.play').textContent=paused?'play':'pause';
     if(active||paused)movie.pause();
-    else movie.play().catch(()=>{if(dialog.open&&!active&&movie.paused&&!paused){paused=true;playback();}});
+    else if(!opening)startMovie();
   }
   const note=$('.lily-note');
   let noteTimer;
@@ -206,14 +228,14 @@
     }
     noteTimer=setTimeout(hideNote,5000);
   }
-  function select(i,replay=false){
+  function select(i,replay=false,opening=false){
     hideNote();
     active=(i+works.length)%works.length;
     elapsed=REDUCED.matches&&!replay?5:0;paused=REDUCED.matches&&!replay;
-    if(!active)movie.currentTime=0;
+    if(!active && !opening && movie.readyState)movie.currentTime=0;
     $('h2').textContent=works[active][0];$('p').textContent=works[active][1];
     [...$('.art-select').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===active)));
-    last=performance.now();paint();playback();
+    last=performance.now();paint();playback(opening);
   }
   function enter(button){
     if(dialog.open||timer)return;
@@ -225,14 +247,17 @@
     CAT.style.transform='translate('+(catOffsetX+b.right-a.left)+'px,'+(catOffsetY+b.bottom-a.bottom)+'px)';
     }
     if(!movie.src){movie.src='misprints/field.mp4';cover.src='misprints/lily.jpg';}
+    // Request inline playback within the tap, before the cat animation delay.
+    if(movie.readyState)movie.currentTime=0;
+    if(!REDUCED.matches)startMovie();
     timer=setTimeout(()=>{
-      timer=0;if(!door.isConnected){resetCat();return;}size();sampleTitle();dialog.showModal();lenis?.stop();
+      timer=0;if(!door.isConnected){movie.pause();resetCat();return;}size();sampleTitle();dialog.showModal();lenis?.stop();
       if(!REDUCED.matches)dialog.animate([{opacity:0},{opacity:1}],{duration:650});
-      select(0);welcome();raf=requestAnimationFrame(tick);
+      select(0,false,true);welcome();raf=requestAnimationFrame(tick);
     },REDUCED.matches||!secret?0:390);
   }
-  cover.onload=movie.onloadeddata=()=>{if(dialog.open&&!active)paint();};
-  movie.onerror=()=>{if(dialog.open&&!active){elapsed=5;paint();}};
+  cover.onload=movie.onerror=movie.onloadeddata=()=>{if(dialog.open&&!active)paint();};
+
   dialog.onclose=()=>{
     hideNote();
     movie.pause();cancelAnimationFrame(raf);resetCat();lenis?.start();
