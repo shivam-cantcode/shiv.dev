@@ -113,8 +113,46 @@
       ctx.fillStyle='#ffd1da';ctx.beginPath();ctx.ellipse(x+12*sin(t+i),y,2+random(i+61)*6,1.9,t+i,0,tau);ctx.fill();
     }
   }
+  // On small screens, build a stable glyph grid once per reveal. Resampling
+  // moving video on every frame makes neighboring glyphs flicker.
+  let compact=false, grid=null, pendingSize=false;
+  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  function mobileReveal(){
+    if(!grid){
+      grid=document.createElement('canvas');
+      grid.width=w;grid.height=h;
+      const ink=grid.getContext('2d');
+      ink.font='bold 13px monospace';ink.textBaseline='top';
+      tiny.drawImage(screen,0,0,thumb.width,thumb.height);
+      const data=tiny.getImageData(0,0,thumb.width,thumb.height).data;
+      for(let k=0;k<data.length/4;k++){
+        const r=data[k*4],g=data[k*4+1],b=data[k*4+2],v=Math.max(r,g,b);
+        if(v<30)continue;
+        ink.fillStyle='rgb('+r*1.4+','+g*1.4+','+b*1.4+')';
+        ink.fillText('..:;=+*x#%@'[Math.floor(v*10/255)],k%thumb.width*8,Math.floor(k/thumb.width)*13);
+      }
+    }
+    const opacity=1-smooth((elapsed-2.4)/2.6);
+    ctx.save();
+    ctx.globalAlpha=opacity;
+    ctx.fillStyle='#040615';ctx.fillRect(0,0,w,h);
+    if(elapsed<1.5){
+      ctx.font='bold 13px monospace';ctx.textBaseline='top';ctx.fillStyle='#fff3da';
+      const lift=smooth(elapsed/1.5);
+      ctx.globalAlpha=1-lift;
+      // One character per title cell, without thousands of overlapping copies.
+      from.forEach(([x,y],i)=>ctx.fillText('+=#%*'[i%5],x+lift*12*sin(y*.035),y-lift*26));
+    }
+    const rise=smooth((elapsed-.35)/1.45);
+    ctx.globalAlpha=rise*opacity;
+    ctx.drawImage(grid,0,Math.round((1-rise)*h*.045));
+    ctx.restore();
+  }
   function size(){
-    const scale=Math.min(devicePixelRatio||1,(innerWidth<700?1080:1800)/Math.max(innerWidth,innerHeight));
+    pendingSize=false;
+    compact=Math.min(innerWidth,innerHeight)<700 || matchMedia('(pointer: coarse)').matches;
+    grid=null;
+    const scale=Math.min(devicePixelRatio||1,(compact?1080:1800)/Math.max(innerWidth,innerHeight));
     screen.width=w=Math.round(innerWidth*scale);screen.height=h=Math.round(innerHeight*scale);
     thumb.width=Math.ceil(w/8);thumb.height=Math.ceil(h/13);
   }
@@ -137,6 +175,7 @@
     }
   }
   function paint(){
+    if(pendingSize && (active || elapsed>=5)){size();sampleTitle();}
     if(active===1)return abyss(elapsed);
     if(active===2)return sakura(elapsed);
     // A decoded first frame does not mean the browser allowed playback.
@@ -179,7 +218,8 @@
       edge.addColorStop(1-margin,'#040615');
       ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
     }
-    if(elapsed>=5)return;
+    if(elapsed>=5){grid=null;return;}
+    if(compact)return mobileReveal();
     tiny.drawImage(screen,0,0,thumb.width,thumb.height);
     const data=tiny.getImageData(0,0,thumb.width,thumb.height).data;
     const p=Math.min(1,elapsed/1.65),move=p*p*(3-2*p);
@@ -198,8 +238,10 @@
   }
   function tick(now){
     if(!dialog.open)return;
+    // Avoid a time jump after the browser suspends a background tab.
+    if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}
     if(!paused && (active || movie.readyState>=2 || cover.naturalWidth)){
-      elapsed+=Math.max(0,Math.min(active ? .1 : 1,(now-last)/1000));paint();
+      elapsed+=Math.max(0,Math.min(active || compact ? .1 : 1,(now-last)/1000));paint();
     }
     last=now;raf=requestAnimationFrame(tick);
   }
@@ -229,7 +271,7 @@
     noteTimer=setTimeout(hideNote,5000);
   }
   function select(i,replay=false,opening=false){
-    hideNote();
+    hideNote();grid=null;
     active=(i+works.length)%works.length;
     elapsed=REDUCED.matches&&!replay?5:0;paused=REDUCED.matches&&!replay;
     if(!active && !opening && movie.readyState)movie.currentTime=0;
@@ -259,7 +301,7 @@
   cover.onload=movie.onerror=movie.onloadeddata=()=>{if(dialog.open&&!active)paint();};
 
   dialog.onclose=()=>{
-    hideNote();
+    hideNote();grid=null;
     movie.pause();cancelAnimationFrame(raf);resetCat();lenis?.start();
     door?.focus({preventScroll:true});
     if(location.search.includes('art=higanbana'))history.replaceState(history.state,'',location.pathname+location.hash);
@@ -278,7 +320,20 @@
   dialog.addEventListener('touchend',e=>{
     const dx=e.changedTouches[0].clientX-gesture;if(Math.abs(dx)>65)select(active-Math.sign(dx));
   });
-  window.addEventListener('resize',()=>{if(dialog.open){size();sampleTitle();paint();}});
+  document.addEventListener('visibilitychange',()=>{last=performance.now();});
+  let resizeFrame;
+  window.addEventListener('resize',()=>{
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame=requestAnimationFrame(()=>{
+      if(!dialog.open)return;
+      // Mobile address bars change viewport height mid-reveal. Keep the grid
+      // intact until the transition finishes, but rotate immediately.
+      if(compact && !active && elapsed<5 && (innerWidth>innerHeight)===(w>h)){
+        pendingSize=true;return;
+      }
+      size();sampleTitle();paint();
+    });
+  });
   document.addEventListener('click',e=>{const trigger=e.target.closest('.lily-door,[data-open-art]');if(trigger)enter(trigger);});
   window.addEventListener('sheet-ready',lily);
   lily();
